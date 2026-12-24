@@ -1,0 +1,42 @@
+# Compila el APK de Android en la nube de GitHub (gratis) cada vez que subes cambios o lo lanzas a mano.
+# Resultado: pestaña Actions → la ejecución → «Artifacts» → pares-de-color-apk (contiene app-debug.apk, instalable directamente).
+# Es un APK de DEPURACIÓN firmado con la clave de pruebas: sirve para instalar en tu móvil, NO para subir a Google Play
+# (para Play Store hace falta un AAB firmado con tu propia clave: ver README, Opción B).
+name: Compilar APK
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, master]
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 21 }
+      - run: npm install
+      - run: node scripts/check.js
+      - run: npx cap add android
+      - name: Iconos del juego (si falla, se usa el icono por defecto)
+        continue-on-error: true
+        run: |
+          mkdir -p assets && cp icon-source-1024.png assets/icon-only.png
+          npx capacitor-assets generate --android --iconBackgroundColor '#0F1115' --iconBackgroundColorDark '#0F1115'
+      - run: npx cap sync android
+      - name: Firma fija (para que cada APK se pueda instalar encima del anterior)
+        run: mkdir -p ~/.android && cp signing/debug.keystore ~/.android/debug.keystore
+      - name: Compilar
+        working-directory: android
+        run: ./gradlew assembleDebug
+      - name: Nombrar el APK
+        run: cp android/app/build/outputs/apk/debug/app-debug.apk Pares-de-color.apk
+      - name: Publicar release con el APK (de aquí lo descargan los jugadores)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "v${{ github.run_number }}" Pares-de-color.apk --title "Versión ${{ github.run_number }}" --notes "APK de Pares de color, compilación ${{ github.run_number }}." --latest
+      - uses: actions/upload-artifact@v4
+        with:
+          name: pares-de-color-apk
+          path: android/app/build/outputs/apk/debug/app-debug.apk

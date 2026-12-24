@@ -1,0 +1,563 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Pares de color</title>
+<meta name="description" content="Encuentra los pares de color antes de que se acabe el tiempo.">
+<meta name="theme-color" content="#0F1115">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Pares de color">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<main class="app">
+  <div class="top">
+    <div class="wallet" role="group" aria-label="Monedas y diamantes">
+      <span class="chip" title="Monedas">
+        <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="#F5B301"/><circle cx="12" cy="12" r="6.5" fill="none" stroke="#B57F00" stroke-width="2"/></svg>
+        <strong id="coins" aria-label="Monedas">0</strong>
+      </span>
+      <span class="chip" title="Diamantes">
+        <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M6 3h12l4 6-10 12L2 9z" fill="#2FB7F3"/><path d="M2 9h20M9 3l-3 6 6 12 6-12-3-6" fill="none" stroke="#0B7FB5" stroke-width="1.4" stroke-linejoin="round"/></svg>
+        <strong id="diamonds" aria-label="Diamantes">0</strong>
+      </span>
+    </div>
+    <div class="top-actions">
+      <button class="back" id="pause" type="button" hidden>Pausa</button>
+      <button class="back" id="back" type="button" hidden>Menú</button>
+      <button class="avatar xs profile-btn" id="badges-open" type="button" aria-haspopup="dialog" aria-label="Perfil" title="Perfil" data-frame="">
+        <svg class="av-ic" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>
+      </button>
+    </div>
+  </div>
+  <h1 id="title">Pares de color</h1>
+  <div class="update-bar" id="update-bar" role="status" hidden>
+    <span id="update-text">Hay una versión nueva del juego.</span>
+    <a class="play" id="update-go" href="#" target="_blank" rel="noopener">Descargar</a>
+    <button class="back" id="update-later" type="button">Luego</button>
+  </div>
+
+  <div class="stats">
+    <div class="stat"><span>Puntos</span><strong id="score">0</strong></div>
+    <div class="stat"><span id="best-label">Récord</span><strong id="best">0</strong></div>
+    <div class="stat"><span>Nivel máx.</span><strong id="best-level">—</strong></div>
+    <div class="stat"><span>Nivel</span><strong id="level">1</strong></div>
+  </div>
+
+  <div class="timer">
+    <div class="track"><div class="fill" id="fill"></div></div>
+    <div class="time" id="time">30.0 s</div>
+  </div>
+
+  <div class="board-wrap" id="board-wrap">
+    <div class="board" id="board" role="group" aria-label="Cuadrícula de cuadrados de colores"></div>
+    <div class="overlay" id="overlay">
+      <h2 id="ov-title">Encuentra los pares</h2>
+      <p id="ov-text"></p>
+      <p class="ov-count" id="ov-count" hidden aria-hidden="true"></p>
+      <button class="play" id="continue" type="button" hidden>Continuar</button>
+    </div>
+  </div>
+
+  <p class="ghost" id="ghost" hidden></p>
+    <p class="status" id="status" aria-live="polite"></p>
+
+  <section class="setup" id="setup">
+    <button class="play" id="play" type="button">Jugar</button>
+    <button class="shop-btn multi-open" id="multi-open" type="button">Multijugador</button>
+    <button class="shop-btn multi-open" id="reto-open" type="button">Reto diario</button>
+    <div class="multi-only">
+      <div class="field-label" id="mtype-label">Tipo de partida</div>
+      <div class="diffs" role="radiogroup" aria-labelledby="mtype-label">
+        <label class="diff"><input type="radio" name="mtype" value="local" checked><span><b>Local</b><small>2 jugadores, 1 pantalla</small></span></label>
+        <label class="diff"><input type="radio" name="mtype" value="online"><span><b>Online</b><small>Duelo 1 contra 1</small></span></label>
+        <label class="diff"><input type="radio" name="mtype" value="grupo"><span><b>Sala</b><small>2 a 4 teléfonos</small></span></label>
+      </div>
+      <label class="check-row no-grupo"><input type="checkbox" id="multi-bo3"> Mejor de 3 (gana quien se lleve 2 rondas)</label>
+      <div class="local-only">
+      <button class="play" id="multi-play" type="button">Empezar partida</button>
+      <small>Pierde quien primero se quede sin tiempo (o falle, con «Un error»). Solo el Jugador 1 gana monedas y diamantes; no hay récords ni insignias.</small>
+      </div>
+      <div class="online-only">
+        <label class="check-row">Apuesta
+          <select id="on-bet"><option value="0">Sin apuesta</option><option value="100">100 monedas</option><option value="500">500 monedas</option><option value="1000">1000 monedas</option><option value="5000">5000 monedas</option></select>
+        </label>
+        <button class="play" id="on-create" type="button">Crear sala</button>
+        <div class="on-join-row">
+          <input id="on-code" type="text" maxlength="5" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="CÓDIGO" aria-label="Código de la sala">
+          <button class="shop-btn" id="on-join" type="button">Unirme</button>
+        </div>
+        <p class="on-msg" id="on-msg" role="status"></p>
+        <div class="on-join-row" id="on-bet-ask" hidden><button class="shop-btn" id="on-bet-yes" type="button">Acepto</button><button class="shop-btn" id="on-bet-no" type="button">No</button></div>
+        <small>El modo y los ajustes los pone quien crea la sala. Cada quien gana sus monedas y diamantes. No hay pausa.</small>
+      </div>
+      <div class="grupo-only">
+        <label class="check-row">Juego
+          <select id="g-juego"><option value="vida">Supervivencia: gana el último en pie</option><option value="robo">Robo: un tablero, más pares gana</option></select></label>
+        <button class="play" id="g-crear" type="button">Crear sala</button>
+        <div class="on-join-row">
+          <input id="g-code" type="text" maxlength="5" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="CÓDIGO" aria-label="Código de la sala">
+          <button class="shop-btn" id="g-unir" type="button">Unirme</button>
+        </div>
+        <p class="on-msg" id="g-msg" role="status"></p>
+      </div>
+      <button class="back" id="multi-exit" type="button">← Volver</button>
+    </div>
+    <div>
+      <div class="field-label" id="mode-label">Modo de juego</div>
+      <div class="diffs modes" id="modes" role="radiogroup" aria-labelledby="mode-label"></div>
+    </div>
+    <div>
+      <div class="field-label" id="diff-label">Dificultad</div>
+      <div class="diffs" role="radiogroup" aria-labelledby="diff-label">
+        <label class="diff"><input type="radio" name="diff" value="facil" checked><span><b>Fácil</b><small>16 cuadrados</small></span></label>
+        <label class="diff"><input type="radio" name="diff" value="normal"><span><b>Normal</b><small>24 cuadrados</small></span></label>
+        <label class="diff"><input type="radio" name="diff" value="extremo"><span><b>Extremo</b><small>48 cuadrados</small></span></label>
+      </div>
+    </div>
+    <div class="setting">
+      <label for="min-time"><span>Tiempo mínimo por nivel</span><output id="min-out" for="min-time">8 s</output></label>
+      <input id="min-time" type="range" min="3" max="30" step="1" value="8">
+      <small id="hint"></small>
+    </div>
+    <div class="setting" id="zen-opts" hidden>
+      <label class="check" for="zen-slow"><input type="checkbox" id="zen-slow"><span>Cambio lento</span></label>
+      <small>Cada cuadrado se desvanece despacio al cambiar de color y el fondo del tablero va tomando el color del último toque.</small>
+    </div>
+    <div id="err-opts" hidden>
+      <div class="field-label" id="err-label">Al equivocarte</div>
+      <div class="diffs" role="radiogroup" aria-labelledby="err-label">
+        <label class="diff"><input type="radio" name="err" value="ninguna" checked><span><b>Normal</b><small>Sin castigo</small></span></label>
+        <label class="diff"><input type="radio" name="err" value="tiempo" aria-label="Penalización: pierdes 2 segundos por error, 20% más de recompensas"><span><b>Penaliz.</b><small>−2 s por error</small><em class="bonus">+20% recompensas</em></span></label>
+        <label class="diff"><input type="radio" name="err" value="instakill" aria-label="Un solo error: pierdes al primer error, 50% más de recompensas"><span><b>Un error</b><small>Pierdes al primero</small><em class="bonus">+50% recompensas</em></span></label>
+      </div>
+    </div>
+    <div class="setting" id="instant-opts" hidden>
+      <label class="check" for="instant"><input type="checkbox" id="instant"><span>Modo instantáneo</span></label>
+      <small>Sin pausa entre un nivel y el siguiente. En Reacción, los rojos aparecen sin espera.</small>
+    </div>
+    <div class="setting" id="react-opts" hidden>
+      <label class="check" for="react-nolevel"><input type="checkbox" id="react-nolevel"><span>Quitar sonido de nivel completo</span></label>
+      <label class="check" for="react-noclick"><input type="checkbox" id="react-noclick"><span>Quitar sonido de toque</span></label>
+    </div>
+    <div class="setting" id="two-opts" hidden>
+      <label class="check" for="two-sound"><input type="checkbox" id="two-sound" checked><span>Sonido de toque</span></label>
+      <small>Desactívalo para jugar sin el sonido al tocar los cuadrados. Los sonidos de nivel completo, récord y derrota se mantienen.</small>
+    </div>
+    <div class="setting" id="swap-opts">
+      <label class="check" for="swap"><input type="checkbox" id="swap"><span>Cambiacolores</span></label>
+      <small>Cada pocos segundos dos cuadrados intercambian su color.</small>
+    </div>
+    <div class="setting">
+      <label class="check-row">Fantasma
+        <select id="ghost-opt"><option value="">No</option><option value="mio">Mi mejor partida</option><option value="amigo">El de un amigo</option></select></label>
+      <label class="check-row">Fondo
+        <select id="tema-opt"><option value="">Normal</option><option value="espacio">Espacio</option><option value="mar">Mar</option><option value="retro">Retro</option></select></label>
+    </div>
+    <button class="pet" id="pet" type="button" aria-haspopup="dialog"></button>
+    <div class="actions">
+      <button class="shop-btn" id="shop-open" type="button" aria-haspopup="dialog">
+        <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>
+        <span>Tienda</span>
+      </button>
+      <button class="shop-btn" id="inv-open" type="button" aria-haspopup="dialog">
+        <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8l-9-5-9 5 9 5 9-5z"/><path d="M3 8v8l9 5 9-5V8"/><path d="M12 13v8"/></svg>
+        <span>Inventario</span>
+      </button>
+      <button class="shop-btn" id="rank-open" type="button" aria-haspopup="dialog">
+        <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M17 5h3v2a3 3 0 0 1-3 3M7 5H4v2a3 3 0 0 0 3 3"/></svg>
+        <span>Clasificación</span>
+      </button>
+      <button class="gear" id="gear" type="button" aria-label="Ajustes de audio" aria-haspopup="dialog">
+        <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.7 1.7 0 0 0-1.87-.34 1.7 1.7 0 0 0-1.03 1.56V21a2 2 0 1 1-4 0v-.09a1.7 1.7 0 0 0-1.11-1.56 1.7 1.7 0 0 0-1.87.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.7 1.7 0 0 0 4.6 15a1.7 1.7 0 0 0-1.56-1.03H3a2 2 0 1 1 0-4h.09A1.7 1.7 0 0 0 4.65 8.9a1.7 1.7 0 0 0-.34-1.87l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.7 1.7 0 0 0 1.87.34H9a1.7 1.7 0 0 0 1.03-1.56V3a2 2 0 1 1 4 0v.09a1.7 1.7 0 0 0 1.03 1.56 1.7 1.7 0 0 0 1.87-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.7 1.7 0 0 0-.34 1.87V9a1.7 1.7 0 0 0 1.56 1.03H21a2 2 0 1 1 0 4h-.09a1.7 1.7 0 0 0-1.51 1z"/></svg>
+      </button>
+    </div>
+  </section>
+
+  <section id="reto" hidden aria-labelledby="reto-title">
+    <div class="reto-head"><h2 id="reto-title">Reto diario</h2><button class="back" id="reto-salir" type="button">← Volver</button></div>
+    <p id="reto-info"></p>
+    <p class="reto-time" id="reto-time"></p>
+    <div class="board" id="reto-board" hidden></div>
+    <button class="play" id="reto-jugar" type="button">Empezar</button>
+    <ol id="reto-tabla"></ol>
+  </section>
+
+  <section id="grupo" hidden aria-labelledby="g-titulo">
+    <div class="reto-head"><h2 id="g-titulo">Sala</h2><button class="back" id="g-salir" type="button">← Salir</button></div>
+    <ol id="g-lista"></ol>
+    <p id="g-estado" role="status"></p>
+    <button class="play" id="g-empezar" type="button" hidden>Empezar</button>
+    <div id="g-duelo" hidden>
+      <div class="g-barra"><span>Nivel <b class="lv">1</b></span><span>Puntos <b class="sc">0</b></span><span class="time"></span></div>
+      <div class="track"><div class="fill"></div></div>
+      <div class="board-wrap"><div class="board"></div><div class="overlay" hidden><h2></h2><p></p><div class="ov-count" hidden></div><button type="button" hidden></button></div></div>
+      <p class="status"></p>
+    </div>
+    <div class="board" id="g-robo" hidden></div>
+  </section>
+
+  <dialog class="modal" id="stats-dialog" aria-labelledby="stats-title">
+    <div class="modal-head"><h2 id="stats-title">Estadísticas</h2><button class="back" id="stats-close" type="button">Cerrar</button></div>
+    <div class="modal-body">
+      <div id="stats-body"></div>
+      <h3>Fantasmas</h3>
+      <button class="shop-btn" id="ghost-copy" type="button">Copiar el código de mi fantasma</button>
+      <textarea id="ghost-code" rows="3" placeholder="Pega aquí el código de tu amigo" aria-label="Código de fantasma"></textarea>
+      <button class="shop-btn" id="ghost-use" type="button">Usar este fantasma</button>
+      <p id="ghost-msg" role="status"></p>
+    </div>
+  </dialog>
+
+  <dialog class="modal" id="rank-dialog" aria-labelledby="rank-title">
+    <div class="modal-head">
+      <h2 id="rank-title">Clasificación</h2>
+      <button class="back" id="rank-close" type="button">Cerrar</button>
+    </div>
+    <div class="modal-body">
+      <div class="setting">
+        <label for="rank-cat"><span>Ver mejores de</span></label>
+        <select id="rank-cat"></select>
+      </div>
+      <p class="skin-msg" id="rank-msg" aria-live="polite"></p>
+      <ol class="rank-list" id="rank-list"></ol>
+      <small>Solo aparecen jugadores con cuenta. Tu puntaje se sube a la nube al terminar cada partida.</small>
+    </div>
+  </dialog>
+  <dialog class="modal" id="audio-dialog" aria-labelledby="audio-title">
+    <div class="modal-head">
+      <h2 id="audio-title">Sonido</h2>
+      <button class="back" id="audio-close" type="button">Listo</button>
+    </div>
+    <div class="modal-body">
+      <small class="skin-msg ok" id="spack-note" hidden></small>
+      <div class="setting">
+        <label for="sound"><span>Sonido al tocar un cuadrado</span></label>
+        <select id="sound"><option value="">Sin sonido</option></select>
+        <label class="check" for="only-match"><input type="checkbox" id="only-match"><span>Sonar solo al completar un par</span></label>
+      </div>
+      <div class="setting">
+        <label for="volume"><span>Volumen de los efectos</span><output id="vol-out" for="volume">100%</output></label>
+        <input id="volume" type="range" min="0" max="100" step="5" value="100">
+      </div>
+      <div class="setting" id="music-box" hidden>
+        <label for="music-vol"><span>Volumen de la música de fondo</span><output id="music-out" for="music-vol">60%</output></label>
+        <input id="music-vol" type="range" min="0" max="100" step="5" value="60">
+        <small id="music-note"></small>
+      </div>
+      <div class="setting">
+        <label for="sound-record"><span>Sonido de nuevo récord</span></label>
+        <select id="sound-record"><option value="">Sin sonido</option></select>
+      </div>
+      <div class="setting">
+        <label for="sound-fail"><span>Sonido al perder sin récord</span></label>
+        <select id="sound-fail"><option value="">Sin sonido</option></select>
+      </div>
+      <div class="setting">
+        <label for="sound-half"><span>Sonido al completar con la mitad del tiempo</span></label>
+        <select id="sound-half"><option value="">Sin sonido</option></select>
+      </div>
+      <div class="setting">
+        <label for="sound-floor"><span>Sonido en el tiempo mínimo</span></label>
+        <select id="sound-floor"><option value="">Sin sonido</option></select>
+        <small>Suena en cada nivel que completes cuando ya llegaste al tiempo mínimo, sin importar cuánto sobre.</small>
+      </div>
+    </div>
+  </dialog>
+
+  <dialog class="modal" id="shop-dialog" aria-label="Tienda e inventario">
+    <div class="modal-head wrap">
+      <h2>Tienda e inventario</h2>
+      <button class="back" id="shop-close" type="button">Cerrar</button>
+      <div class="tabs tabs-row" role="tablist" aria-label="Secciones de la tienda">
+        <button class="tab" id="tab-shop" role="tab" type="button" aria-selected="true" aria-controls="panel-shop">Tienda</button>
+        <button class="tab" id="tab-inv" role="tab" type="button" aria-selected="false" aria-controls="panel-inv">Inventario</button>
+        <button class="tab" id="tab-cosm" role="tab" type="button" aria-selected="false" aria-controls="panel-cosm">Marcos y títulos</button>
+      </div>
+    </div>
+    <div class="modal-body">
+      <div class="wallet" role="group" aria-label="Tu saldo">
+        <span class="chip"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="#F5B301"/><circle cx="12" cy="12" r="6.5" fill="none" stroke="#B57F00" stroke-width="2"/></svg><strong id="shop-coins">0</strong></span>
+        <span class="chip"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M6 3h12l4 6-10 12L2 9z" fill="#2FB7F3"/><path d="M2 9h20M9 3l-3 6 6 12 6-12-3-6" fill="none" stroke="#0B7FB5" stroke-width="1.4" stroke-linejoin="round"/></svg><strong id="shop-diamonds">0</strong></span>
+      </div>
+      <!-- TIENDA: cada artículo es una tarjeta .shop-item dentro de #shop-items. -->
+      <div id="panel-shop" role="tabpanel" aria-labelledby="tab-shop">
+        <div id="shop-items">
+          <div class="shop-item">
+            <div class="pv-grid" id="skin-sample" aria-hidden="true"></div>
+            <div class="shop-info">
+              <b>Personalizado</b>
+              <p>Pon tus propias 12 imágenes en lugar de los cuadrados originales. Le das nombre a la skin, ves cómo queda y puedes comprar todas las que quieras. Se guardan solo en este dispositivo.</p>
+              <div class="price" id="skin-price"></div>
+              <small id="skin-lack" hidden></small>
+              <button class="play" id="skin-open" type="button">Comprar</button>
+            </div>
+          </div>
+          <div class="shop-item">
+            <div class="snd-ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="40" height="40" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></svg></div>
+            <div class="shop-info">
+              <b>Sonidos personalizados</b>
+              <p>Pon sonidos de tus propios archivos: al tocar un cuadrado, nuevo récord, al perder y al completar niveles. Le das nombre al pack, eliges los que quieras y puedes comprar todos los que quieras. Se guardan solo en este dispositivo.</p>
+              <div class="price" id="snd-price"></div>
+              <small id="snd-lack" hidden></small>
+              <button class="play" id="snd-open" type="button">Comprar</button>
+            </div>
+          </div>
+          <div class="shop-item">
+            <div class="snd-ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="40" height="40" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></svg></div>
+            <div class="shop-info">
+              <b>Música de fondo</b>
+              <p>Pon tus propias canciones de fondo mientras juegas: de 1 a 5 de tus archivos, que suenan una tras otra en bucle. Le das nombre al pack, ajustas su volumen aparte y puedes comprar todos los que quieras. Se guardan solo en este dispositivo.</p>
+              <div class="price" id="mus-price"></div>
+              <small id="mus-lack" hidden></small>
+              <button class="play" id="mus-open" type="button">Comprar</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- CREADOR de skin (se abre desde «Comprar» en Personalizado) -->
+      <div id="panel-create" hidden>
+        <button class="back" id="create-back" type="button">← Volver a la tienda</button>
+        <div class="setting">
+          <label for="skin-name"><span>Nombre de la skin</span><output id="name-count" for="skin-name">0/20</output></label>
+          <input id="skin-name" type="text" maxlength="20" placeholder="Ej.: Mis mascotas" autocomplete="off">
+        </div>
+        <div class="setting">
+          <label class="check" for="skin-react"><input type="checkbox" id="skin-react"><span>Exclusiva para Reacción</span></label>
+          <small id="skin-react-note" hidden>Solo llevará imagen de Verde y Rojo y solo se podrá usar en el modo Reacción (se equipa aparte de tu skin normal).</small>
+        </div>
+        <div class="setting">
+          <label><span>Imágenes · vista previa</span><output id="img-count">0/12</output></label>
+          <div class="slots" id="skin-slots"></div>
+          <small>Toca un hueco para elegir su imagen (se recorta en cuadrado). Cada hueco sustituye a un cuadrado original, el que se ve atenuado debajo con su nombre. En el modo Reacción, «Verde» es el fondo y «Rojo» es lo que hay que tocar.</small>
+          <button class="back" id="skin-multi" type="button">Elegir varias imágenes a la vez</button>
+        </div>
+        <p class="skin-msg" id="skin-msg" aria-live="polite"></p>
+        <button class="play" id="skin-buy" type="button">Comprar</button>
+        <small>La skin se guarda solo en este dispositivo y no viaja a otros.</small>
+        <input type="file" id="skin-file" accept="image/*" hidden>
+        <input type="file" id="skin-files" accept="image/*" multiple hidden>
+      </div>
+
+      <!-- CREADOR de pack de sonidos (se abre desde «Comprar» en Sonidos personalizados) -->
+      <div id="panel-sndcreate" hidden>
+        <button class="back" id="snd-back" type="button">← Volver a la tienda</button>
+        <div class="setting">
+          <label for="snd-name"><span>Nombre del pack</span><output id="snd-name-count" for="snd-name">0/20</output></label>
+          <input id="snd-name" type="text" maxlength="20" placeholder="Ej.: Mis sonidos" autocomplete="off">
+        </div>
+        <div class="setting">
+          <label><span>Sonidos · elige de tus archivos</span><output id="snd-count">0/5</output></label>
+          <div class="snd-rows" id="snd-rows"></div>
+          <small>Elige al menos uno; los que dejes vacíos siguen usando el sonido de Ajustes de audio. Archivos de audio (MP3, WAV, OGG…) de hasta 3 MB y 15 segundos. Con ▶ lo escuchas antes de comprar.</small>
+        </div>
+        <p class="skin-msg" id="snd-msg" aria-live="polite"></p>
+        <button class="play" id="snd-buy" type="button">Comprar</button>
+        <small>El pack se guarda solo en este dispositivo y no viaja a otros.</small>
+        <input type="file" id="snd-file" accept="audio/*,.mp3,.wav,.ogg,.m4a,.aac" hidden>
+      </div>
+
+      <!-- CREADOR de pack de música (se abre desde «Comprar» en Música de fondo) -->
+      <div id="panel-muscreate" hidden>
+        <button class="back" id="mus-back" type="button">← Volver a la tienda</button>
+        <div class="setting">
+          <label for="mus-name"><span>Nombre del pack</span><output id="mus-name-count" for="mus-name">0/20</output></label>
+          <input id="mus-name" type="text" maxlength="20" placeholder="Ej.: Mi playlist" autocomplete="off">
+        </div>
+        <div class="setting">
+          <label><span>Canciones · de tus archivos</span><output id="mus-count">0/5</output></label>
+          <div class="snd-rows" id="mus-rows"></div>
+          <button class="back" id="mus-add" type="button">Añadir canciones</button>
+          <small>De 1 a 5 canciones (MP3, M4A, WAV, OGG…) de hasta 15 MB cada una. Suenan una tras otra en bucle mientras juegas. Con ▶ las escuchas antes de comprar.</small>
+        </div>
+        <p class="skin-msg" id="mus-msg" aria-live="polite"></p>
+        <button class="play" id="mus-buy" type="button">Comprar</button>
+        <small>El pack se guarda solo en este dispositivo y no viaja a otros.</small>
+        <input type="file" id="mus-file" accept="audio/*,.mp3,.wav,.ogg,.m4a,.aac" multiple hidden>
+      </div>
+
+      <!-- INVENTARIO: skins compradas; desde aquí se equipa la que quieras. -->
+      <div id="panel-inv" role="tabpanel" aria-labelledby="tab-inv" hidden>
+        <p class="skin-msg ok" id="inv-note" aria-live="polite"></p>
+        <div class="inv-list" id="inv-list"></div>
+        <small id="inv-foot">Las skins se guardan solo en este dispositivo.</small>
+      </div>
+
+      <!-- MARCOS Y TÍTULOS: se desbloquean con insignias (ver FRAMES / TITLES en game.js). Cada uno es una tarjeta .inv-card.cos. -->
+      <div id="panel-cosm" role="tabpanel" aria-labelledby="tab-cosm" hidden>
+        <p class="skin-msg ok" id="cosm-note" aria-live="polite"></p>
+        <h3 class="profile-sub">Marcos</h3>
+        <div class="inv-list" id="frame-list"></div>
+        <h3 class="profile-sub">Títulos</h3>
+        <div class="inv-list" id="title-list"></div>
+        <small>Se desbloquean al conseguir insignias. El marco rodea tu foto y el título aparece bajo tu nombre en el Perfil.</small>
+      </div>
+    </div>
+  </dialog>
+
+  <dialog class="modal confirm" id="confirm-dialog" aria-labelledby="confirm-title">
+    <div class="modal-body">
+      <h2 id="confirm-title">¿Volver al menú?</h2>
+      <p id="confirm-text">Se perderá el progreso de esta partida.</p>
+      <div class="confirm-actions">
+        <button class="back" id="confirm-no" type="button">Seguir jugando</button>
+        <button class="play" id="confirm-yes" type="button">Volver al menú</button>
+      </div>
+    </div>
+  </dialog>
+  <dialog class="modal" id="badges-dialog" aria-labelledby="badges-title">
+    <div class="modal-head">
+      <h2 id="badges-title">Perfil</h2>
+      <button class="back" id="badges-close" type="button">Cerrar</button>
+    </div>
+    <div class="modal-body">
+      <div class="profile-head">
+        <div class="avatar" id="avatar" role="img" data-frame=""><span class="av-letter" id="avatar-initial" aria-hidden="true"></span></div>
+        <h3 class="profile-name" id="profile-name"></h3>
+        <span class="title-pill" id="profile-title" hidden></span>
+        <div class="photo-actions">
+          <button class="back" id="photo-btn" type="button">Subir foto</button>
+          <button class="back" id="photo-del" type="button" hidden>Quitar foto</button>
+        </div>
+        <p class="skin-msg" id="photo-msg" aria-live="polite"></p>
+        <input type="file" id="photo-file" accept="image/*" hidden>
+      </div>
+      <p class="badges-total" id="badges-total"></p>
+      <p class="badges-total" id="reg-stats"></p>
+      <div class="acc-row" id="acc-row" hidden>
+        <small id="acc-status" aria-live="polite"></small>
+        <button class="back" id="acc-btn" type="button"></button>
+      </div>
+      <h3 class="profile-sub">Cosméticos</h3>
+      <!-- Marcos y Títulos abren la pestaña «Marcos y títulos» de la tienda; Fondos sigue reservado (data-cosm = id). -->
+      <div class="cosm-grid" id="cosm-grid">
+        <button class="cosm-card cosm-btn" type="button" data-cosm="marco" id="cosm-marco">
+          <svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4.5"/></svg>
+          <b>Marcos</b><small id="cosm-marco-sub"></small>
+        </button>
+        <div class="cosm-card" data-cosm="fondo">
+          <svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="m21 16-5-5-8 9"/></svg>
+          <b>Fondos</b><small>Próximamente</small>
+        </div>
+        <button class="cosm-card cosm-btn" type="button" data-cosm="titulo" id="cosm-titulo">
+          <svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8z"/><circle cx="7.5" cy="7.5" r="1"/></svg>
+          <b>Títulos</b><small id="cosm-titulo-sub"></small>
+        </button>
+      </div>
+      <h3 class="profile-sub">Insignias</h3>
+      <div class="badges-grid" id="badges-list"></div>
+      <small>Cuentan todos los niveles que completes en Pares, Dos colores y Reacción. Al terminar la partida se te entregan las que hayas conseguido.</small>
+    </div>
+  </dialog>
+
+  <dialog class="modal award" id="award-dialog" aria-labelledby="award-title">
+    <div class="award-body">
+      <p class="award-kicker">¡Nueva insignia!</p>
+      <div class="award-stage">
+        <div class="award-glow" aria-hidden="true"></div>
+        <i class="spark s1" aria-hidden="true"></i><i class="spark s2" aria-hidden="true"></i><i class="spark s3" aria-hidden="true"></i>
+        <i class="spark s4" aria-hidden="true"></i><i class="spark s5" aria-hidden="true"></i><i class="spark s6" aria-hidden="true"></i>
+        <div class="award-badge" id="award-badge"></div>
+      </div>
+      <h2 id="award-title"></h2>
+      <p id="award-text"></p>
+      <button class="play" id="award-ok" type="button">Continuar</button>
+    </div>
+  </dialog>
+  <dialog class="modal" id="name-dialog" aria-labelledby="name-title">
+    <div class="modal-body">
+      <h2 id="name-title">Tu cuenta de jugador</h2>
+      <p id="name-intro"></p>
+      <div class="diffs two" role="radiogroup" id="acc-mode" aria-label="Tipo de acceso" hidden>
+        <label class="diff"><input type="radio" name="acc" value="crear" checked><span><b>Crear cuenta</b><small>Nombre nuevo</small></span></label>
+        <label class="diff"><input type="radio" name="acc" value="entrar"><span><b>Ya tengo cuenta</b><small>Con mi contraseña</small></span></label>
+      </div>
+      <label class="field-label" for="name-input">Nombre (3 a 16 caracteres)</label>
+      <input class="name-input" id="name-input" type="text" maxlength="16" autocomplete="username" autocapitalize="words" spellcheck="false">
+      <div class="pass-box" id="pass-box" hidden>
+        <label class="field-label" for="pass-input">Contraseña (mínimo 6 caracteres)</label>
+        <input class="name-input" id="pass-input" type="password" maxlength="72" autocomplete="current-password" spellcheck="false">
+        <div id="pass2-box">
+          <label class="field-label" for="pass2-input">Repite la contraseña</label>
+          <input class="name-input" id="pass2-input" type="password" maxlength="72" autocomplete="new-password" spellcheck="false">
+        </div>
+      </div>
+      <p class="name-error" id="name-error" role="alert" hidden></p>
+      <button class="play" id="name-ok" type="button">Guardar</button>
+      <button class="back" id="name-skip" type="button" hidden>Jugar sin cuenta</button>
+    </div>
+  </dialog>
+</main>
+<div class="versus" id="versus" hidden>
+  <section class="pl pl2" data-player="1" aria-label="Jugador 2">
+    <div class="pl-head"><b>Jugador 2</b><span>Nivel <strong class="lv">1</strong></span><span>Puntos <strong class="sc">0</strong></span></div>
+    <div class="timer"><div class="track"><div class="fill"></div></div><div class="time">30.0 s</div></div>
+    <div class="area">
+      <div class="board-wrap">
+        <div class="board" role="group" aria-label="Cuadrícula del jugador 2"></div>
+        <div class="overlay" hidden><h2></h2><p></p><p class="ov-count" hidden aria-hidden="true"></p><button class="play" type="button" hidden></button></div>
+      </div>
+    </div>
+    <p class="status" aria-live="polite"></p>
+  </section>
+  <div class="vs-bar">
+    <button class="back" id="vs-pause" type="button">Pausa</button>
+    <button class="play" id="vs-again" type="button" hidden>Revancha</button>
+    <button class="back" id="vs-menu" type="button">Menú</button>
+  </div>
+  <section class="pl pl1" data-player="0" aria-label="Jugador 1">
+    <div class="pl-head"><b>Jugador 1</b><span>Nivel <strong class="lv">1</strong></span><span>Puntos <strong class="sc">0</strong></span></div>
+    <div class="timer"><div class="track"><div class="fill"></div></div><div class="time">30.0 s</div></div>
+    <div class="area">
+      <div class="board-wrap">
+        <div class="board" role="group" aria-label="Cuadrícula del jugador 1"></div>
+        <div class="overlay" hidden><h2></h2><p></p><p class="ov-count" hidden aria-hidden="true"></p><button class="play" type="button" hidden></button></div>
+      </div>
+    </div>
+    <p class="status" aria-live="polite"></p>
+  </section>
+</div>
+<div class="online" id="online" hidden>
+  <div class="on-rival"><b></b><span>Nivel <strong class="on-lv">1</strong></span><span>Puntos <strong class="on-sc">0</strong></span><span class="on-time">–</span></div>
+  <section class="pl" aria-label="Tu partida">
+    <div class="pl-head"><b>Tú</b><span>Nivel <strong class="lv">1</strong></span><span>Puntos <strong class="sc">0</strong></span></div>
+    <div class="timer"><div class="track"><div class="fill"></div></div><div class="time">30.0 s</div></div>
+    <div class="area">
+      <div class="board-wrap">
+        <div class="board" role="group" aria-label="Tu cuadrícula"></div>
+        <div class="overlay" hidden><h2></h2><p></p><p class="ov-count" hidden aria-hidden="true"></p><button class="play" type="button" hidden></button></div>
+      </div>
+    </div>
+    <p class="status" aria-live="polite"></p>
+  </section>
+  <div class="vs-bar">
+    <button class="play" id="on-again" type="button" hidden>Revancha</button>
+    <button class="back" id="on-exit" type="button">Salir</button>
+  </div>
+  <small class="on-route" id="on-route"></small>
+</div>
+<div class="toasts" id="toasts" role="status" aria-live="polite"></div>
+<script src="build.js"></script>
+<script src="nube-config.js"></script>
+<script src="sounds.js"></script>
+<script src="modes.js"></script>
+<script src="online.js"></script>
+<script src="reto.js"></script>
+<script src="sala.js"></script>
+<script src="extras.js"></script>
+<script src="multijugador.js"></script>
+<script src="game.js"></script>
+<script>
+  if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
+    window.addEventListener('load', function () { navigator.serviceWorker.register('sw.js').catch(function () {}); });
+  }
+</script>
+</body>
+</html>

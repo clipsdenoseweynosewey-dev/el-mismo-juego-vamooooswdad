@@ -1,0 +1,8 @@
+{
+  "appId": "com.tuempresa.paresdecolor",
+  "appName": "Pares de color",
+  "webDir": "www",
+  "backgroundColor": "#0F1115",
+  "android": { "allowMixedContent": false },
+  "ios": { "contentInset": "never" }
+}
