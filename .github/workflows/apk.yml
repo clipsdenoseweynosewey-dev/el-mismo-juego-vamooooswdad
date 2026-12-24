@@ -27,6 +27,8 @@ jobs:
           mkdir -p assets && cp icon-source-1024.png assets/icon-only.png
           npx capacitor-assets generate --android --iconBackgroundColor '#0F1115' --iconBackgroundColorDark '#0F1115'
       - run: npx cap sync android
+      - name: Icono para Android 8 en adelante (sin esto sale el icono genérico)
+        run: cp -r android-res/. android/app/src/main/res/
       - name: Firma fija (para que cada APK se pueda instalar encima del anterior)
         run: mkdir -p ~/.android && cp signing/debug.keystore ~/.android/debug.keystore
       - name: Compilar
