@@ -615,3 +615,12 @@ body.multi #reto-open { display: none; }
 :root[data-tema="espacio"] body { background: radial-gradient(1px 1px at 20% 30%, #fff 50%, transparent 51%), radial-gradient(1px 1px at 70% 15%, #fff 50%, transparent 51%), radial-gradient(2px 2px at 85% 70%, #cfd6ff 50%, transparent 51%), radial-gradient(1px 1px at 35% 80%, #fff 50%, transparent 51%), var(--bg); background-attachment: fixed; }
 :root[data-tema="mar"] body { background: linear-gradient(#0A4A63, var(--bg) 70%); background-attachment: fixed; }
 :root[data-tema="retro"] body { background: repeating-linear-gradient(0deg, rgba(255, 170, 60, 0.07) 0 2px, transparent 2px 6px), var(--bg); }
+
+/* Dificultad y «Al equivocarte», plegados */
+.more { border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
+.more summary { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 11px 14px; cursor: pointer; font-weight: 700; list-style: none; }
+.more summary::-webkit-details-marker { display: none; }
+.more summary small { margin-left: auto; font-weight: 400; color: var(--muted); }
+.more summary::after { content: "▾"; }
+.more[open] summary::after { content: "▴"; }
+.more > div { margin: 0 10px 10px; }

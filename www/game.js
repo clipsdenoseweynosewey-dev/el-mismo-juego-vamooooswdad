@@ -313,7 +313,7 @@
   var zenSlow = false, ZEN_FADE_MS = 900;
   var extras = null;   /* estadísticas, mascota, temas y fantasma (extras.js) */
   /* Opción «Cambiacolores»: cada pocos segundos dos cuadrados intercambian su color. */
-  var swapOn = load(PREFIX + 'cambiacolores') === '1', SWAP_S = { facil: 8, normal: 6, extremo: 4 }, SWAP_MODES = ['clasico', 'doscolores', 'orden'];
+  var swapOn = load(PREFIX + 'cambiacolores') === '1', SWAP_S = { facil: 3.5, normal: 2.5, extremo: 1.5 }, SWAP_MODES = ['clasico', 'doscolores', 'orden'];
 
   /* ---------- una partida ---------- */
   /* Todo el estado y las reglas de UNA partida. Se crea una para el modo de un jugador y dos para Multijugador,
@@ -1244,6 +1244,7 @@
     $('two-opts').hidden = modeKey !== 'doscolores';
     $('swap-opts').hidden = SWAP_MODES.indexOf(modeKey) < 0;
     $('err-opts').hidden = isZen();
+    pintarResumen();
     if (syncErrRadiosFn) syncErrRadiosFn();
     $('instant-opts').hidden = isZen();
     $('react-opts').hidden = !reactOptsOn();
@@ -1255,6 +1256,12 @@
     overlay.hidden = false;
   }
 
+  function pintarResumen() {
+    var d = document.querySelector('input[name="diff"]:checked'), e = document.querySelector('input[name="err"]:checked');
+    $('more-title').textContent = isZen() ? 'Dificultad' : 'Dificultad y errores';
+    $('more-sum').textContent = [d, isZen() ? null : e].filter(Boolean).map(function (x) { return x.parentNode.querySelector('b').textContent; }).join(' · ').replace('Penaliz.', 'Penaliza');
+  }
+  $('more-opts').addEventListener('change', pintarResumen);
   function setDifficulty(key) {
     if (!DIFFS[key]) return;
     diffKey = key;
@@ -2914,10 +2921,24 @@
     return monederoEnCurso;
   }
 
+  /* Mascota, estadísticas y fantasmas: cada teléfono escribe solo su parte y recibe la de todos (extras.js). */
+  var extrasEnCurso = null;
+  function syncExtras(keep) {
+    if (!cloudOn || !reg.ses || !regReady || !extras) return Promise.resolve(false);
+    if (extrasEnCurso) return extrasEnCurso;
+    var token = reg.ses;
+    extras.cuenta(String(reg.nom).toLowerCase());
+    extrasEnCurso = extras.sincronizar(function (disp, datos) {
+      return nubeRpc('sincronizar_progreso', { p_token: token, p_disp: disp, p_datos: datos }, keep && JSON.stringify(datos).length < 60000);
+    }).catch(function () { return false; }).then(function (ok) { extrasEnCurso = null; return ok; });
+    return extrasEnCurso;
+  }
+
   /* Sube el progreso. Devuelve una promesa con true si quedó guardado en la nube. */
   function syncNube(keep) {
     if (!cloudOn || !reg.ses || !regReady) return Promise.resolve(false);
     syncMonedero(keep);
+    syncExtras(keep);
     return nubeRpc('sincronizar', { p_token: reg.ses, p_niv: reg.niv, p_tot: reg.tot, p_pts: reg.pts, p_records: collectRecords() }, keep).then(function (res) {
       if (res.error === 'sesion') {   /* sesión caducada o revocada: hay que volver a entrar con la contraseña */
         reg.ses = '';
@@ -3046,13 +3067,14 @@
       btn.disabled = false;
       if (!ok) { $('acc-status').textContent = 'No se pudo guardar tu progreso en la nube. Conéctate a internet e inténtalo de nuevo.'; return; }
       /* si las monedas quedaron guardadas en la cuenta, no se quedan en el teléfono para la siguiente */
-      syncMonedero().then(function () { return syncMonedero(); }).then(function (guardadas) {
+      syncExtras().then(function () { return syncMonedero(); }).then(function () { return syncMonedero(); }).then(function (guardadas) {
         if (guardadas) {
           store(MONEDERO, JSON.stringify({ cuenta: String(reg.nom).toLowerCase(), c: 0, g: 0 }));
           store(COINS_KEY, 0); store(GEMS_KEY, 0); showWallet();
         }
         nubeRpc('cerrar_sesion', { p_token: reg.ses }).catch(function () {});
         clearLocalProgress();
+        if (extras) extras.cuenta('');   /* lo de esta cuenta queda archivado, no pasa a la siguiente */
         renderBadges();
         openAccountDialog('entrar');
       });
@@ -3384,6 +3406,7 @@
   extras = window.PC_EXTRAS({
     $: $, prefijo: PREFIX, leer: load, guardar: store, modos: function () { return MODES; }, modo: function () { return modeKey; }, dif: function () { return diffKey; }
   });
+  syncExtras();
   window.PC_SALA({
     $: $, crearPartida: crearPartida, premiar: function (l) { return grantRewards(l, true); }, finEnfrentamiento: finEnfrentamiento,
     nombre: function () { return reg.nom || 'Jugador'; }, ajustes: ajustesActuales, usarAjustes: usarAjustes, menu: showMenu,
