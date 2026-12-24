@@ -1,0 +1,30 @@
+# Compila el juego para Windows (un .exe que se abre sin instalar) y lo añade a la última release.
+# Va en la rama «pc» para no publicar un APK nuevo cada vez: actualiza la rama desde main y súbela.
+name: Compilar PC
+on:
+  workflow_dispatch:
+  push:
+    branches: [pc]
+permissions:
+  contents: write
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm install
+      - run: node scripts/check.js
+      - name: Compilar
+        run: npx electron-builder --win portable --publish never "-c.artifactName=Pares-de-color.exe"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: pares-de-color-pc
+          path: dist/Pares-de-color.exe
+      - name: Añadir el .exe a la última release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release upload "$(gh release view --json tagName -q .tagName)" dist/Pares-de-color.exe --clobber
