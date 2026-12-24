@@ -2,3 +2,9 @@ node_modules/
 dist/
 android/
 ios/
+# secretos: nunca a GitHub
+.env
+.env.*
+*.keystore
+*.jks
+keystore.properties

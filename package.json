@@ -8,6 +8,7 @@
   "scripts": {
     "start": "npx serve www -l 8080",
     "check": "node scripts/check.js",
+    "publicar": "node scripts/publicar.js",
     "sonidos": "node scripts/sync-sounds.js",
     "cap:add:android": "npx cap add android",
     "cap:add:ios": "npx cap add ios",

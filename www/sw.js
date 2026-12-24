@@ -1,7 +1,7 @@
 /* Service worker: deja el juego funcionando sin conexión.
    Código (html/js/css): primero la red y, si no hay conexión, la caché → las actualizaciones llegan solas.
    Sonidos e iconos: primero la caché. Sube VERSION si añades o quitas archivos de la lista. */
-var VERSION = 'pares-v45';
+var VERSION = 'pares-v48';
 var ASSETS = [
   './',
   'index.html',

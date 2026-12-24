@@ -268,3 +268,26 @@ end $$;
 
 revoke all on function public.sincronizar_monedero(text, text, boolean, bigint, bigint) from public;
 grant execute on function public.sincronizar_monedero(text, text, boolean, bigint, bigint) to anon, authenticated;
+
+-- ---------- mascota, estadísticas y fantasmas por cuenta ----------
+-- Una parte por teléfono ({"<id>": {stats, fantasmas}}): cada uno reemplaza solo la suya, así repetir un envío no suma dos veces.
+alter table public.jugadores add column if not exists progreso jsonb not null default '{}'::jsonb;
+
+create or replace function public.sincronizar_progreso(p_token text, p_disp text, p_datos jsonb) returns json
+language plpgsql security definer set search_path = public, extensions as $$
+declare v_id uuid; v_todo jsonb;
+begin
+  select s.jugador_id into v_id from public.sesiones s
+   where s.token_hash = encode(digest(coalesce(p_token, ''), 'sha256'), 'hex') and s.creado > now() - interval '180 days';
+  if v_id is null then return json_build_object('error', 'sesion'); end if;
+  select progreso into v_todo from public.jugadores where id = v_id for update;
+  if coalesce(p_disp, '') ~ '^[a-z0-9]{6,24}$' and jsonb_typeof(p_datos) = 'object' and octet_length(p_datos::text) < 150000
+     and (v_todo ? p_disp or (select count(*) from jsonb_object_keys(v_todo)) < 20) then
+    v_todo := jsonb_set(v_todo, array[p_disp], p_datos);
+    update public.jugadores set progreso = v_todo where id = v_id;
+  end if;
+  return json_build_object('progreso', v_todo);
+end $$;
+
+revoke all on function public.sincronizar_progreso(text, text, jsonb) from public;
+grant execute on function public.sincronizar_progreso(text, text, jsonb) to anon, authenticated;

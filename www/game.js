@@ -313,7 +313,7 @@
   var zenSlow = false, ZEN_FADE_MS = 900;
   var extras = null;   /* estadísticas, mascota, temas y fantasma (extras.js) */
   /* Opción «Cambiacolores»: cada pocos segundos dos cuadrados intercambian su color. */
-  var swapOn = load(PREFIX + 'cambiacolores') === '1', SWAP_S = { facil: 8, normal: 6, extremo: 4 }, SWAP_MODES = ['clasico', 'doscolores', 'orden'];
+  var swapOn = load(PREFIX + 'cambiacolores') === '1', SWAP_S = { facil: 3.5, normal: 2.5, extremo: 1.5 }, SWAP_MODES = ['clasico', 'doscolores', 'orden'];
 
   /* ---------- una partida ---------- */
   /* Todo el estado y las reglas de UNA partida. Se crea una para el modo de un jugador y dos para Multijugador,
@@ -738,11 +738,13 @@
   var ODD_ROUNDS = 3, oddLeft = 0, oddTile = null;
   function newOdd() {
     var color = COLORS[Math.floor(Math.random() * COLORS.length)];
-    var diff = Math.max(0.09, 0.28 - level * 0.006);   /* cada nivel el tono se parece más */
+    var duro = board.dataset.diff === 'extremo';
+    /* cada nivel el tono se parece más; en Extremo, muchísimo más */
+    var diff = duro ? Math.max(0.045, 0.1 - level * 0.002) : Math.max(0.09, 0.28 - level * 0.006);
     board.textContent = '';
     for (var i = 0; i < cfg.cols * cfg.rows; i++) board.appendChild(makeTile(color));
     oddTile = board.children[Math.floor(Math.random() * board.children.length)];
-    oddTile.style.filter = 'brightness(' + (Math.random() < 0.5 ? 1 - diff : 1 + diff) + ')';
+    oddTile.style.filter = 'brightness(' + (duro || Math.random() < 0.5 ? 1 - diff : 1 + diff) + ')';
     statusEl.textContent = 'Encuentra el distinto · faltan ' + oddLeft;
   }
   function buildOddBoard() {
@@ -1244,6 +1246,7 @@
     $('two-opts').hidden = modeKey !== 'doscolores';
     $('swap-opts').hidden = SWAP_MODES.indexOf(modeKey) < 0;
     $('err-opts').hidden = isZen();
+    pintarResumen();
     if (syncErrRadiosFn) syncErrRadiosFn();
     $('instant-opts').hidden = isZen();
     $('react-opts').hidden = !reactOptsOn();
@@ -1255,6 +1258,16 @@
     overlay.hidden = false;
   }
 
+  function pintarResumen() {
+    var d = document.querySelector('input[name="diff"]:checked'), e = document.querySelector('input[name="err"]:checked');
+    $('more-title').textContent = isZen() ? 'Dificultad' : 'Dificultad y errores';
+    var partes = [d, isZen() ? null : e].filter(Boolean).map(function (x) { return x.parentNode.querySelector('b').textContent.replace('Penaliz.', 'Penaliza'); });
+    if (!isZen()) partes.push($('min-out').textContent);
+    $('more-sum').textContent = partes.join(' · ');
+    $('mode-sum').textContent = modeById(modeKey).label;
+  }
+  $('more-opts').addEventListener('input', pintarResumen);
+  $('more-opts').addEventListener('change', pintarResumen);
   function setDifficulty(key) {
     if (!DIFFS[key]) return;
     diffKey = key;
@@ -1343,7 +1356,7 @@
       span.appendChild(b);
       if (!m.available) { var small = document.createElement('small'); small.textContent = 'Próximamente'; span.appendChild(small); }
       label.appendChild(input); label.appendChild(span);
-      input.addEventListener('change', function () { if (input.checked) setMode(m.id); });
+      input.addEventListener('change', function () { if (input.checked) { setMode(m.id); $('modes-box').open = false; } });
       box.appendChild(label);
     });
   })();
@@ -2914,10 +2927,24 @@
     return monederoEnCurso;
   }
 
+  /* Mascota, estadísticas y fantasmas: cada teléfono escribe solo su parte y recibe la de todos (extras.js). */
+  var extrasEnCurso = null;
+  function syncExtras(keep) {
+    if (!cloudOn || !reg.ses || !regReady || !extras) return Promise.resolve(false);
+    if (extrasEnCurso) return extrasEnCurso;
+    var token = reg.ses;
+    extras.cuenta(String(reg.nom).toLowerCase());
+    extrasEnCurso = extras.sincronizar(function (disp, datos) {
+      return nubeRpc('sincronizar_progreso', { p_token: token, p_disp: disp, p_datos: datos }, keep && JSON.stringify(datos).length < 60000);
+    }).catch(function () { return false; }).then(function (ok) { extrasEnCurso = null; return ok; });
+    return extrasEnCurso;
+  }
+
   /* Sube el progreso. Devuelve una promesa con true si quedó guardado en la nube. */
   function syncNube(keep) {
     if (!cloudOn || !reg.ses || !regReady) return Promise.resolve(false);
     syncMonedero(keep);
+    syncExtras(keep);
     return nubeRpc('sincronizar', { p_token: reg.ses, p_niv: reg.niv, p_tot: reg.tot, p_pts: reg.pts, p_records: collectRecords() }, keep).then(function (res) {
       if (res.error === 'sesion') {   /* sesión caducada o revocada: hay que volver a entrar con la contraseña */
         reg.ses = '';
@@ -2966,12 +2993,21 @@
     passInput.value = ''; pass2Input.value = '';
     if (nameDlg.close) nameDlg.close(); else nameDlg.removeAttribute('open');
   }
+  /* Un diálogo quedaría encima de la animación de arranque: espera a que termine. */
+  function trasCarga(fn) {
+    var b = $('boot');
+    if (!b || getComputedStyle(b).visibility === 'hidden') { fn(); return; }
+    b.addEventListener('animationend', function fin(e) {
+      if (e.target !== b) return;
+      b.removeEventListener('animationend', fin); fn();
+    });
+  }
   /* Al abrir el juego: con sesión se sincroniza; sin ella se pide la cuenta (o solo el nombre si no hay nube). */
   function startAccount() {
-    if (!cloudOn) { if (!reg.nom) openAccountDialog('crear'); return; }
+    if (!cloudOn) { if (!reg.nom) trasCarga(function () { openAccountDialog('crear'); }); return; }
     if (reg.ses) { syncNube(); return; }
     if (reg.skip && reg.nom) return;   /* eligió jugar sin cuenta */
-    openAccountDialog('crear');
+    trasCarga(function () { openAccountDialog('crear'); });
   }
   function submitName() {
     var v = validName(nameInput.value);
@@ -3046,13 +3082,14 @@
       btn.disabled = false;
       if (!ok) { $('acc-status').textContent = 'No se pudo guardar tu progreso en la nube. Conéctate a internet e inténtalo de nuevo.'; return; }
       /* si las monedas quedaron guardadas en la cuenta, no se quedan en el teléfono para la siguiente */
-      syncMonedero().then(function () { return syncMonedero(); }).then(function (guardadas) {
+      syncExtras().then(function () { return syncMonedero(); }).then(function () { return syncMonedero(); }).then(function (guardadas) {
         if (guardadas) {
           store(MONEDERO, JSON.stringify({ cuenta: String(reg.nom).toLowerCase(), c: 0, g: 0 }));
           store(COINS_KEY, 0); store(GEMS_KEY, 0); showWallet();
         }
         nubeRpc('cerrar_sesion', { p_token: reg.ses }).catch(function () {});
         clearLocalProgress();
+        if (extras) extras.cuenta('');   /* lo de esta cuenta queda archivado, no pasa a la siguiente */
         renderBadges();
         openAccountDialog('entrar');
       });
@@ -3384,6 +3421,7 @@
   extras = window.PC_EXTRAS({
     $: $, prefijo: PREFIX, leer: load, guardar: store, modos: function () { return MODES; }, modo: function () { return modeKey; }, dif: function () { return diffKey; }
   });
+  syncExtras();
   window.PC_SALA({
     $: $, crearPartida: crearPartida, premiar: function (l) { return grantRewards(l, true); }, finEnfrentamiento: finEnfrentamiento,
     nombre: function () { return reg.nom || 'Jugador'; }, ajustes: ajustesActuales, usarAjustes: usarAjustes, menu: showMenu,

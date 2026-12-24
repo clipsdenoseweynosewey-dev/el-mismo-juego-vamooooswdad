@@ -16,6 +16,18 @@
 <link rel="stylesheet" href="styles.css">
 </head>
 <body>
+<div id="boot" aria-hidden="true">
+<style>
+#boot { position: fixed; inset: 0; z-index: 100; display: grid; place-items: center; background: #0F1115; animation: boot-fin .35s ease 1.8s forwards; }
+#boot div { position: relative; width: 140px; height: 140px; animation: boot-giro 3.2s linear infinite; }
+#boot i { position: absolute; left: 58px; top: 58px; width: 24px; height: 24px; transform: rotate(calc(var(--n) * 45deg)) translateY(-56px); }
+#boot b { display: block; width: 100%; height: 100%; border-radius: 6px; background: #14B8A6; animation: boot-giro 1.2s cubic-bezier(.6,0,.4,1) infinite; animation-delay: calc(var(--n) * -.15s); }
+#boot i:nth-child(even) b { background: #8A919E; }
+@keyframes boot-giro { to { transform: rotate(360deg); } }
+@keyframes boot-fin { to { opacity: 0; visibility: hidden; } }
+</style>
+<div><i style="--n:0"><b></b></i><i style="--n:1"><b></b></i><i style="--n:2"><b></b></i><i style="--n:3"><b></b></i><i style="--n:4"><b></b></i><i style="--n:5"><b></b></i><i style="--n:6"><b></b></i><i style="--n:7"><b></b></i></div>
+</div>
 <main class="app">
   <div class="top">
     <div class="wallet" role="group" aria-label="Monedas y diamantes">
@@ -109,10 +121,12 @@
       </div>
       <button class="back" id="multi-exit" type="button">← Volver</button>
     </div>
-    <div>
-      <div class="field-label" id="mode-label">Modo de juego</div>
-      <div class="diffs modes" id="modes" role="radiogroup" aria-labelledby="mode-label"></div>
-    </div>
+    <details class="more" id="modes-box">
+      <summary><span id="mode-label">Modo de juego</span><small id="mode-sum"></small></summary>
+      <div><div class="diffs modes" id="modes" role="radiogroup" aria-labelledby="mode-label"></div></div>
+    </details>
+    <details class="more" id="more-opts">
+      <summary><span id="more-title">Dificultad y errores</span><small id="more-sum"></small></summary>
     <div>
       <div class="field-label" id="diff-label">Dificultad</div>
       <div class="diffs" role="radiogroup" aria-labelledby="diff-label">
@@ -121,15 +135,6 @@
         <label class="diff"><input type="radio" name="diff" value="extremo"><span><b>Extremo</b><small>48 cuadrados</small></span></label>
       </div>
     </div>
-    <div class="setting">
-      <label for="min-time"><span>Tiempo mínimo por nivel</span><output id="min-out" for="min-time">8 s</output></label>
-      <input id="min-time" type="range" min="3" max="30" step="1" value="8">
-      <small id="hint"></small>
-    </div>
-    <div class="setting" id="zen-opts" hidden>
-      <label class="check" for="zen-slow"><input type="checkbox" id="zen-slow"><span>Cambio lento</span></label>
-      <small>Cada cuadrado se desvanece despacio al cambiar de color y el fondo del tablero va tomando el color del último toque.</small>
-    </div>
     <div id="err-opts" hidden>
       <div class="field-label" id="err-label">Al equivocarte</div>
       <div class="diffs" role="radiogroup" aria-labelledby="err-label">
@@ -137,6 +142,16 @@
         <label class="diff"><input type="radio" name="err" value="tiempo" aria-label="Penalización: pierdes 2 segundos por error, 20% más de recompensas"><span><b>Penaliz.</b><small>−2 s por error</small><em class="bonus">+20% recompensas</em></span></label>
         <label class="diff"><input type="radio" name="err" value="instakill" aria-label="Un solo error: pierdes al primer error, 50% más de recompensas"><span><b>Un error</b><small>Pierdes al primero</small><em class="bonus">+50% recompensas</em></span></label>
       </div>
+    </div>
+      <div class="setting">
+      <label for="min-time"><span>Tiempo mínimo por nivel</span><output id="min-out" for="min-time">8 s</output></label>
+      <input id="min-time" type="range" min="3" max="30" step="1" value="8">
+      <small id="hint"></small>
+    </div>
+    </details>
+    <div class="setting" id="zen-opts" hidden>
+      <label class="check" for="zen-slow"><input type="checkbox" id="zen-slow"><span>Cambio lento</span></label>
+      <small>Cada cuadrado se desvanece despacio al cambiar de color y el fondo del tablero va tomando el color del último toque.</small>
     </div>
     <div class="setting" id="instant-opts" hidden>
       <label class="check" for="instant"><input type="checkbox" id="instant"><span>Modo instantáneo</span></label>

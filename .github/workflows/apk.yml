@@ -26,12 +26,34 @@ jobs:
         run: |
           mkdir -p assets && cp icon-source-1024.png assets/icon-only.png
           npx capacitor-assets generate --android --iconBackgroundColor '#0F1115' --iconBackgroundColorDark '#0F1115'
+      - name: Número de compilación para el aviso de versión nueva
+        run: printf "window.PARES_BUILD = %s;\nwindow.PARES_REPO = '%s';\n" "$GITHUB_RUN_NUMBER" "$GITHUB_REPOSITORY" > www/build.js
       - run: npx cap sync android
-      - name: Firma fija (para que cada APK se pueda instalar encima del anterior)
-        run: mkdir -p ~/.android && cp signing/debug.keystore ~/.android/debug.keystore
+      - name: Arranque sin el logo de la plantilla (pantalla oscura lisa)
+        run: |
+          R=android/app/src/main/res
+          find $R -name splash.png -delete
+          sed -i 's|<item name="android:background">@drawable/splash</item>|<item name="android:background">@drawable/splash</item><item name="android:windowBackground">@drawable/splash</item><item name="windowSplashScreenBackground">#0F1115</item><item name="windowSplashScreenAnimatedIcon">@android:color/transparent</item>|' $R/values/styles.xml
+          grep -q windowSplashScreenBackground $R/values/styles.xml
+      - name: Icono para Android 8 en adelante (sin esto sale el icono genérico)
+        run: cp -r android-res/. android/app/src/main/res/
+      - name: Firma fija y número de versión (para que cada APK se instale encima del anterior)
+        run: |
+          sed -i "s/versionCode 1$/versionCode $GITHUB_RUN_NUMBER/; s/versionName \"1.0\"/versionName \"1.$GITHUB_RUN_NUMBER\"/" android/app/build.gradle
+          grep -q "versionCode $GITHUB_RUN_NUMBER" android/app/build.gradle
+          cat >> android/app/build.gradle <<'FIRMA'
+          android { signingConfigs { debug {
+              storeFile file('../../signing/debug.keystore'); storePassword 'android'; keyAlias 'androiddebugkey'; keyPassword 'android'
+          } } }
+          FIRMA
       - name: Compilar
         working-directory: android
         run: ./gradlew assembleDebug
+      - name: Comprobar la firma
+        run: |
+          quiero=$(keytool -list -v -keystore signing/debug.keystore -storepass android | grep 'SHA256:' | head -1 | sed 's/.*SHA256: //; s/://g' | tr 'A-F' 'a-f')
+          firmado=$("$(ls -d $ANDROID_HOME/build-tools/* | sort -V | tail -1)/apksigner" verify --print-certs android/app/build/outputs/apk/debug/app-debug.apk)
+          echo "$firmado"; echo "$firmado" | grep -q "$quiero"
       - name: Nombrar el APK
         run: cp android/app/build/outputs/apk/debug/app-debug.apk Pares-de-color.apk
       - uses: actions/upload-artifact@v4
@@ -42,3 +64,12 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: gh release create "v${{ github.run_number }}" Pares-de-color.apk --title "Versión ${{ github.run_number }}" --notes "APK de Pares de color, compilación ${{ github.run_number }}." --latest
+      - name: Avisar en Discord (solo si existe el secreto DISCORD_WEBHOOK)
+        env:
+          DISCORD_WEBHOOK: ${{ secrets.DISCORD_WEBHOOK }}
+        run: |
+          if [ -z "$DISCORD_WEBHOOK" ]; then echo "Sin secreto DISCORD_WEBHOOK: no se avisa."; exit 0; fi
+          fecha=$(TZ=America/Mexico_City date '+%d/%m/%Y %H:%M')
+          link="https://github.com/$GITHUB_REPOSITORY/releases/latest/download/Pares-de-color.apk"
+          jq -n --arg c "**Pares de color 1.$GITHUB_RUN_NUMBER** — $fecha"$'\n'"Descargar APK: $link" '{content: $c}' \
+            | curl -fsS -o /dev/null -H 'content-type: application/json' -d @- "$DISCORD_WEBHOOK"
