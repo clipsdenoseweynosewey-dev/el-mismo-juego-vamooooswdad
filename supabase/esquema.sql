@@ -235,3 +235,36 @@ revoke all on function public.reto_guardar(text, date, integer) from public;
 revoke all on function public.reto_tabla(date, integer) from public;
 grant execute on function public.reto_guardar(text, date, integer) to anon, authenticated;
 grant execute on function public.reto_tabla(date, integer) to anon, authenticated;
+
+-- ---------- monedas y diamantes por cuenta ----------
+alter table public.jugadores add column if not exists monedas bigint not null default 0;
+alter table public.jugadores add column if not exists diamantes bigint not null default 0;
+alter table public.sesiones  add column if not exists ultima_op text;
+
+-- p_c y p_g son la diferencia desde la última vez (negativa si se gastó). p_primera: primera vez de ese teléfono
+-- con la cuenta; entonces p_c/p_g son su saldo y se queda el mayor. p_op evita sumar dos veces un reintento.
+create or replace function public.sincronizar_monedero(p_token text, p_op text, p_primera boolean, p_c bigint, p_g bigint) returns json
+language plpgsql security definer set search_path = public, extensions as $$
+declare
+  s public.sesiones%rowtype; j public.jugadores%rowtype;
+  tope constant bigint := 1000000000;
+  c bigint := least(greatest(coalesce(p_c, 0), -tope), tope);
+  g bigint := least(greatest(coalesce(p_g, 0), -tope), tope);
+begin
+  select * into s from public.sesiones
+   where token_hash = encode(digest(coalesce(p_token, ''), 'sha256'), 'hex') and creado > now() - interval '180 days' for update;
+  if not found then return json_build_object('error', 'sesion'); end if;
+  select * into j from public.jugadores where id = s.jugador_id for update;
+  if s.ultima_op is distinct from left(coalesce(p_op, ''), 40) then
+    update public.jugadores set
+      monedas   = case when p_primera then greatest(monedas, c)   else greatest(monedas + c, 0) end,
+      diamantes = case when p_primera then greatest(diamantes, g) else greatest(diamantes + g, 0) end,
+      actualizado = actualizado
+    where id = j.id returning * into j;
+    update public.sesiones set ultima_op = left(coalesce(p_op, ''), 40) where token_hash = s.token_hash;
+  end if;
+  return json_build_object('monedas', j.monedas, 'diamantes', j.diamantes);
+end $$;
+
+revoke all on function public.sincronizar_monedero(text, text, boolean, bigint, bigint) from public;
+grant execute on function public.sincronizar_monedero(text, text, boolean, bigint, bigint) to anon, authenticated;
