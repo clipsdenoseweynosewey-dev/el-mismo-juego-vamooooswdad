@@ -28,3 +28,15 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release upload "$(gh release view --json tagName -q .tagName)" dist/Pares-de-color.exe --clobber
+      - name: Avisar en Discord (solo si existe el secreto DISCORD_WEBHOOK)
+        shell: bash
+        env:
+          DISCORD_WEBHOOK: ${{ secrets.DISCORD_WEBHOOK }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [ -z "$DISCORD_WEBHOOK" ]; then echo "Sin secreto DISCORD_WEBHOOK: no se avisa."; exit 0; fi
+          tag=$(gh release view --json tagName -q .tagName)
+          fecha=$(date -u -d '-6 hours' '+%d/%m/%Y %H:%M')   # Ciudad de México
+          link="https://github.com/$GITHUB_REPOSITORY/releases/download/$tag/Pares-de-color.exe"
+          jq -n --arg c "**Pares de color 1.${tag#v} para PC** - $fecha"$'\n'"Descargar para Windows: $link" '{content: $c}' \
+            | curl -fsS -o /dev/null -H 'content-type: application/json' -d @- "$DISCORD_WEBHOOK"
