@@ -624,3 +624,4 @@ body.multi #reto-open { display: none; }
 .more summary::after { content: "▾"; }
 .more[open] summary::after { content: "▴"; }
 .more > div { margin: 0 10px 10px; }
+.more > .setting { margin-top: 4px; }

@@ -149,3 +149,6 @@ Añade una línea por cambio (más reciente arriba): `AAAA-MM-DD · qué cambió
 - 2026-12-23 · Modos Cadena, Ritmo y Confusión; sala de 2–4 (`www/sala.js`: supervivencia y robo); estadísticas, mascota, temas y fantasma (`www/extras.js`). sw → pares-v44
 - 2026-12-23 · Monedas y diamantes por cuenta (`syncMonedero` en game.js; `sincronizar_monedero` al final de `supabase/esquema.sql`, falta ejecutarlo en Supabase). sw → pares-v45
 - 2026-12-24: mascota, estadísticas y fantasmas se guardan por cuenta (sincronizar_progreso; una parte por teléfono). Cambiacolores más rápido (3.5/2.5/1.5 s). Ritmo desactivado. Dificultad y «Al equivocarte» en un panel plegable. SQL aplicado en Supabase el 2026-12-24.
+- 2026-12-24: arranque: Android muestra color liso (apk.yml quita los splash.png) y el juego pinta #boot (cuadrados turquesa y gris girando, solo CSS, ~2 s).
+- 2026-12-24: hasta v5 cada APK salió con firma distinta (la keystore del proyecto no se usaba); apk.yml ahora la fija en build.gradle, la comprueba y pone versionCode = nº de compilación. Modos en panel plegable, tiempo mínimo dentro de «Dificultad y errores», Intruso Extremo con tonos mucho más parecidos.
+- 2026-12-24: apk.yml avisa en Discord tras publicar si existe el secreto DISCORD_WEBHOOK en GitHub.

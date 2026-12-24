@@ -738,11 +738,13 @@
   var ODD_ROUNDS = 3, oddLeft = 0, oddTile = null;
   function newOdd() {
     var color = COLORS[Math.floor(Math.random() * COLORS.length)];
-    var diff = Math.max(0.09, 0.28 - level * 0.006);   /* cada nivel el tono se parece más */
+    var duro = board.dataset.diff === 'extremo';
+    /* cada nivel el tono se parece más; en Extremo, muchísimo más */
+    var diff = duro ? Math.max(0.045, 0.1 - level * 0.002) : Math.max(0.09, 0.28 - level * 0.006);
     board.textContent = '';
     for (var i = 0; i < cfg.cols * cfg.rows; i++) board.appendChild(makeTile(color));
     oddTile = board.children[Math.floor(Math.random() * board.children.length)];
-    oddTile.style.filter = 'brightness(' + (Math.random() < 0.5 ? 1 - diff : 1 + diff) + ')';
+    oddTile.style.filter = 'brightness(' + (duro || Math.random() < 0.5 ? 1 - diff : 1 + diff) + ')';
     statusEl.textContent = 'Encuentra el distinto · faltan ' + oddLeft;
   }
   function buildOddBoard() {
@@ -1259,8 +1261,12 @@
   function pintarResumen() {
     var d = document.querySelector('input[name="diff"]:checked'), e = document.querySelector('input[name="err"]:checked');
     $('more-title').textContent = isZen() ? 'Dificultad' : 'Dificultad y errores';
-    $('more-sum').textContent = [d, isZen() ? null : e].filter(Boolean).map(function (x) { return x.parentNode.querySelector('b').textContent; }).join(' · ').replace('Penaliz.', 'Penaliza');
+    var partes = [d, isZen() ? null : e].filter(Boolean).map(function (x) { return x.parentNode.querySelector('b').textContent.replace('Penaliz.', 'Penaliza'); });
+    if (!isZen()) partes.push($('min-out').textContent);
+    $('more-sum').textContent = partes.join(' · ');
+    $('mode-sum').textContent = modeById(modeKey).label;
   }
+  $('more-opts').addEventListener('input', pintarResumen);
   $('more-opts').addEventListener('change', pintarResumen);
   function setDifficulty(key) {
     if (!DIFFS[key]) return;
@@ -1350,7 +1356,7 @@
       span.appendChild(b);
       if (!m.available) { var small = document.createElement('small'); small.textContent = 'Próximamente'; span.appendChild(small); }
       label.appendChild(input); label.appendChild(span);
-      input.addEventListener('change', function () { if (input.checked) setMode(m.id); });
+      input.addEventListener('change', function () { if (input.checked) { setMode(m.id); $('modes-box').open = false; } });
       box.appendChild(label);
     });
   })();
@@ -2987,12 +2993,21 @@
     passInput.value = ''; pass2Input.value = '';
     if (nameDlg.close) nameDlg.close(); else nameDlg.removeAttribute('open');
   }
+  /* Un diálogo quedaría encima de la animación de arranque: espera a que termine. */
+  function trasCarga(fn) {
+    var b = $('boot');
+    if (!b || getComputedStyle(b).visibility === 'hidden') { fn(); return; }
+    b.addEventListener('animationend', function fin(e) {
+      if (e.target !== b) return;
+      b.removeEventListener('animationend', fin); fn();
+    });
+  }
   /* Al abrir el juego: con sesión se sincroniza; sin ella se pide la cuenta (o solo el nombre si no hay nube). */
   function startAccount() {
-    if (!cloudOn) { if (!reg.nom) openAccountDialog('crear'); return; }
+    if (!cloudOn) { if (!reg.nom) trasCarga(function () { openAccountDialog('crear'); }); return; }
     if (reg.ses) { syncNube(); return; }
     if (reg.skip && reg.nom) return;   /* eligió jugar sin cuenta */
-    openAccountDialog('crear');
+    trasCarga(function () { openAccountDialog('crear'); });
   }
   function submitName() {
     var v = validName(nameInput.value);
