@@ -2883,9 +2883,41 @@
     applyRecords(res.records);
   }
 
+  /* Monedas y diamantes por cuenta. Se manda la DIFERENCIA desde la última vez (puede ser negativa: compras), así gastar en un
+     teléfono no se deshace en otro. Cada envío lleva un número (op): si la respuesta se pierde y se repite, el servidor no suma dos veces.
+     MONEDERO guarda {cuenta, c, g: saldo que tenía el servidor, pend: envío sin confirmar}. */
+  var MONEDERO = PREFIX + 'monedero', monederoEnCurso = null;
+  function monedero() { try { var o = JSON.parse(load(MONEDERO)); if (o && typeof o === 'object') return o; } catch (e) {} return {}; }
+  function syncMonedero(keep) {
+    if (!cloudOn || !reg.ses || !regReady) return Promise.resolve(false);
+    if (monederoEnCurso) return monederoEnCurso;
+    var cuenta = String(reg.nom).toLowerCase(), link = monedero(), p = link.pend;
+    if (!p || p.cuenta !== cuenta) {
+      var mismo = link.cuenta === cuenta, ajeno = !!link.cuenta && !mismo;   /* monedas de otra cuenta: no se pasan a esta */
+      p = { cuenta: cuenta, op: Date.now().toString(36) + Math.random().toString(36).slice(2, 10), primera: !mismo,
+        c: saved(COINS_KEY), g: saved(GEMS_KEY),
+        dc: mismo ? saved(COINS_KEY) - link.c : ajeno ? 0 : saved(COINS_KEY),
+        dg: mismo ? saved(GEMS_KEY) - link.g : ajeno ? 0 : saved(GEMS_KEY) };
+      link.pend = p;
+      store(MONEDERO, JSON.stringify(link));
+    }
+    var token = reg.ses;
+    monederoEnCurso = nubeRpc('sincronizar_monedero', { p_token: token, p_op: p.op, p_primera: p.primera, p_c: p.dc, p_g: p.dg }, keep).then(function (res) {
+      if (reg.ses !== token || typeof res.monedas !== 'number' || typeof res.diamantes !== 'number') return false;
+      /* lo ganado o gastado mientras iba y venía se conserva y sube la próxima vez */
+      store(COINS_KEY, Math.max(0, res.monedas + saved(COINS_KEY) - p.c));
+      store(GEMS_KEY, Math.max(0, res.diamantes + saved(GEMS_KEY) - p.g));
+      store(MONEDERO, JSON.stringify({ cuenta: cuenta, c: res.monedas, g: res.diamantes }));
+      showWallet(); revisarDinero();
+      return true;
+    }).catch(function () { return false; }).then(function (ok) { monederoEnCurso = null; return ok; });
+    return monederoEnCurso;
+  }
+
   /* Sube el progreso. Devuelve una promesa con true si quedó guardado en la nube. */
   function syncNube(keep) {
     if (!cloudOn || !reg.ses || !regReady) return Promise.resolve(false);
+    syncMonedero(keep);
     return nubeRpc('sincronizar', { p_token: reg.ses, p_niv: reg.niv, p_tot: reg.tot, p_pts: reg.pts, p_records: collectRecords() }, keep).then(function (res) {
       if (res.error === 'sesion') {   /* sesión caducada o revocada: hay que volver a entrar con la contraseña */
         reg.ses = '';
@@ -3013,10 +3045,17 @@
     syncNube().then(function (ok) {
       btn.disabled = false;
       if (!ok) { $('acc-status').textContent = 'No se pudo guardar tu progreso en la nube. Conéctate a internet e inténtalo de nuevo.'; return; }
-      nubeRpc('cerrar_sesion', { p_token: reg.ses }).catch(function () {});
-      clearLocalProgress();
-      renderBadges();
-      openAccountDialog('entrar');
+      /* si las monedas quedaron guardadas en la cuenta, no se quedan en el teléfono para la siguiente */
+      syncMonedero().then(function () { return syncMonedero(); }).then(function (guardadas) {
+        if (guardadas) {
+          store(MONEDERO, JSON.stringify({ cuenta: String(reg.nom).toLowerCase(), c: 0, g: 0 }));
+          store(COINS_KEY, 0); store(GEMS_KEY, 0); showWallet();
+        }
+        nubeRpc('cerrar_sesion', { p_token: reg.ses }).catch(function () {});
+        clearLocalProgress();
+        renderBadges();
+        openAccountDialog('entrar');
+      });
     });
   });
 

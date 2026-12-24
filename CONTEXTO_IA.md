@@ -147,3 +147,4 @@ Añade una línea por cambio (más reciente arriba): `AAAA-MM-DD · qué cambió
   `v.propio` marca la partida del dueño del teléfono. PENDIENTE aplicar en Supabase: `limpiar_records` con `limit 200`.
 - 2026-12-23 · Opción Cambiacolores, apuesta online (VERSION 3), reto diario con racha (`www/reto.js`), títulos Vista de águila y Palacio mental, marco Constancia. La tabla del reto usa `retos`, `reto_guardar` y `reto_tabla` (al final de `supabase/esquema.sql`; hay que ejecutarlo en Supabase). sw → pares-v43
 - 2026-12-23 · Modos Cadena, Ritmo y Confusión; sala de 2–4 (`www/sala.js`: supervivencia y robo); estadísticas, mascota, temas y fantasma (`www/extras.js`). sw → pares-v44
+- 2026-12-23 · Monedas y diamantes por cuenta (`syncMonedero` en game.js; `sincronizar_monedero` al final de `supabase/esquema.sql`, falta ejecutarlo en Supabase). sw → pares-v45
