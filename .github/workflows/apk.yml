@@ -7,6 +7,8 @@ on:
   workflow_dispatch:
   push:
     branches: [main, master]
+permissions:
+  contents: write
 jobs:
   apk:
     runs-on: ubuntu-latest
@@ -32,11 +34,11 @@ jobs:
         run: ./gradlew assembleDebug
       - name: Nombrar el APK
         run: cp android/app/build/outputs/apk/debug/app-debug.apk Pares-de-color.apk
-      - name: Publicar release con el APK (de aquí lo descargan los jugadores)
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: gh release create "v${{ github.run_number }}" Pares-de-color.apk --title "Versión ${{ github.run_number }}" --notes "APK de Pares de color, compilación ${{ github.run_number }}." --latest
       - uses: actions/upload-artifact@v4
         with:
           name: pares-de-color-apk
           path: android/app/build/outputs/apk/debug/app-debug.apk
+      - name: Publicar release con el APK (de aquí lo descargan los jugadores)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "v${{ github.run_number }}" Pares-de-color.apk --title "Versión ${{ github.run_number }}" --notes "APK de Pares de color, compilación ${{ github.run_number }}." --latest
