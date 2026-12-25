@@ -10,7 +10,7 @@ window.PC_MODES = [
   { id: 'orden',        label: 'Orden',        title: 'En orden', desc: 'Toca los colores en la secuencia que aparece arriba del tablero antes de que se acabe el tiempo.', available: true },
   { id: 'intruso',      label: 'Intruso',      title: 'El intruso', desc: 'Todos tienen el mismo color menos uno, apenas distinto. Encuéntralo tres veces en cada nivel.', available: true },
   { id: 'cadena',       label: 'Cadena',       title: 'Cadena', desc: 'Une con el dedo (o toca uno por uno) todos los cuadrados vecinos del mismo color. Limpia el tablero antes de que se acabe el tiempo.', available: true },
-  { id: 'ritmo',        label: 'Ritmo',        title: 'Al ritmo', desc: 'Toca el cuadrado que se enciende antes de que llegue el siguiente golpe.', available: false },
+  { id: 'ritmo',        label: 'Ritmo',        title: 'Al ritmo', desc: 'Toca el cuadrado que se enciende antes de que llegue el siguiente golpe.', available: true },
   { id: 'confusion',    label: 'Confusión',    title: 'Confusión', desc: 'El nombre de un color aparece pintado de otro. Toca el color de las letras (en Extremo, fíjate qué te pide).', available: true },
   { id: 'zen',          label: 'Zen',          title: 'Zen', desc: 'Sin tiempo, sin puntos y sin perder. Solo dos colores que se alternan con cada toque, con su sonido. Elige el sonido en los ajustes (engranaje) y relájate.', available: true }
 ];

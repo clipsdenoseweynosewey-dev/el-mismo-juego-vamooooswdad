@@ -152,3 +152,4 @@ Añade una línea por cambio (más reciente arriba): `AAAA-MM-DD · qué cambió
 - 2026-12-24: arranque: Android muestra color liso (apk.yml quita los splash.png) y el juego pinta #boot (cuadrados turquesa y gris girando, solo CSS, ~2 s).
 - 2026-12-24: hasta v5 cada APK salió con firma distinta (la keystore del proyecto no se usaba); apk.yml ahora la fija en build.gradle, la comprueba y pone versionCode = nº de compilación. Modos en panel plegable, tiempo mínimo dentro de «Dificultad y errores», Intruso Extremo con tonos mucho más parecidos.
 - 2026-12-24: apk.yml avisa en Discord tras publicar si existe el secreto DISCORD_WEBHOOK en GitHub.
+- 2026-12-25: Ritmo reactivado. sw → pares-v49 · `www/modes.js`, `www/sw.js`
